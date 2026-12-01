@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use connect_grpc::v1::article_service_client::ArticleServiceClient;
-use connect_grpc::{Connector, Core, WORKSPACE_METADATA, serve, v1};
+use connect_grpc::{Connector, Core, SOURCE_METADATA, Sources, WORKSPACE_METADATA, serve, v1};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tonic::transport::Endpoint;
@@ -46,36 +46,52 @@ impl Connector for Shelf {
     }
 }
 
-/// Serves `shelf` on a free port and gives its address; it stops with the test.
-async fn connect(shelf: Shelf) -> (String, oneshot::Sender<()>) {
+/// Serves `sources` on a free port and gives its address; it stops with the test.
+async fn connect(sources: Sources) -> (String, oneshot::Sender<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let (stop, stopped) = oneshot::channel::<()>();
 
-    tokio::spawn(serve(listener, shelf, async {
+    tokio::spawn(serve(listener, sources, async {
         stopped.await.ok();
     }));
 
     (url, stop)
 }
 
-#[tokio::test]
-async fn lists_the_articles_of_the_company_in_the_metadata() {
-    let shelf = Shelf::default();
-    let (url, _stop) = connect(shelf.clone()).await;
-    let asked = v1::ListArticlesRequest {
+/// A call with the metadata of `named`, a list of names and values.
+fn call(named: &[(&'static str, &str)]) -> Request<v1::ListArticlesRequest> {
+    let mut request = Request::new(asked());
+
+    for (name, value) in named {
+        request.metadata_mut().insert(*name, value.parse().unwrap());
+    }
+
+    request
+}
+
+fn asked() -> v1::ListArticlesRequest {
+    v1::ListArticlesRequest {
         codes: vec!["P 23 141".into()],
         ..Default::default()
-    };
-    let mut request = Request::new(asked.clone());
-    request
-        .metadata_mut()
-        .insert(WORKSPACE_METADATA, "7".parse().unwrap());
+    }
+}
+
+#[tokio::test]
+async fn asks_the_management_system_named_in_the_metadata() {
+    let (bluesys, other) = (Shelf::default(), Shelf::default());
+    let sources = Sources::default()
+        .with("bluesys", bluesys.clone())
+        .with("other", other.clone());
+    let (url, _stop) = connect(sources).await;
 
     let listed = ArticleServiceClient::connect(url)
         .await
         .unwrap()
-        .list_articles(request)
+        .list_articles(call(&[
+            (WORKSPACE_METADATA, "7"),
+            (SOURCE_METADATA, "bluesys"),
+        ]))
         .await;
 
     assert_eq!(
@@ -85,24 +101,27 @@ async fn lists_the_articles_of_the_company_in_the_metadata() {
             total: 1
         }
     );
-    assert_eq!(*shelf.asked.lock().unwrap(), vec![(7, asked)]);
+    assert_eq!(*bluesys.asked.lock().unwrap(), vec![(7, asked())]);
+    assert!(other.asked.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn refuses_a_call_that_names_no_company() {
     let shelf = Shelf::default();
-    let (url, _stop) = connect(shelf.clone()).await;
+    let (url, _stop) = connect(Sources::default().with("bluesys", shelf.clone())).await;
     let mut articles = ArticleServiceClient::connect(url).await.unwrap();
-    let mut named_badly = Request::new(v1::ListArticlesRequest::default());
-    named_badly
-        .metadata_mut()
-        .insert(WORKSPACE_METADATA, "seven".parse().unwrap());
 
     let unnamed = articles
-        .list_articles(v1::ListArticlesRequest::default())
+        .list_articles(call(&[(SOURCE_METADATA, "bluesys")]))
         .await
         .unwrap_err();
-    let unreadable = articles.list_articles(named_badly).await.unwrap_err();
+    let unreadable = articles
+        .list_articles(call(&[
+            (WORKSPACE_METADATA, "seven"),
+            (SOURCE_METADATA, "bluesys"),
+        ]))
+        .await
+        .unwrap_err();
 
     assert_eq!(unnamed.code(), Code::InvalidArgument);
     assert_eq!(unreadable.code(), Code::InvalidArgument);
@@ -110,8 +129,33 @@ async fn refuses_a_call_that_names_no_company() {
 }
 
 #[tokio::test]
+async fn refuses_a_call_that_names_no_management_system_of_connect() {
+    let shelf = Shelf::default();
+    let (url, _stop) = connect(Sources::default().with("bluesys", shelf.clone())).await;
+    let mut articles = ArticleServiceClient::connect(url).await.unwrap();
+
+    let unnamed = articles
+        .list_articles(call(&[(WORKSPACE_METADATA, "7")]))
+        .await
+        .unwrap_err();
+    // The name is the one of the folder, letter by letter
+    let unknown = articles
+        .list_articles(call(&[
+            (WORKSPACE_METADATA, "7"),
+            (SOURCE_METADATA, "BlueSys"),
+        ]))
+        .await
+        .unwrap_err();
+
+    assert_eq!(unnamed.code(), Code::InvalidArgument);
+    assert_eq!(unknown.code(), Code::NotFound);
+    assert_eq!(unknown.message(), "No management system is named BlueSys");
+    assert!(shelf.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn answers_the_health_check_of_the_core() {
-    let (url, _stop) = connect(Shelf::default()).await;
+    let (url, _stop) = connect(Sources::default()).await;
     let service = "connect_api.v1.ArticleService".to_owned();
 
     let channel = Endpoint::new(url).unwrap().connect().await.unwrap();
@@ -127,7 +171,7 @@ async fn answers_the_health_check_of_the_core() {
 #[tokio::test]
 async fn checks_the_health_of_the_core() {
     // Any gRPC server with the health service stands in for the core
-    let (url, _stop) = connect(Shelf::default()).await;
+    let (url, _stop) = connect(Sources::default()).await;
     let nowhere = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let closed = format!("http://{}", nowhere.local_addr().unwrap());
     drop(nowhere);
