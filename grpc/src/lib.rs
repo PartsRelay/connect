@@ -17,7 +17,7 @@ use tonic_health::pb::health_client::HealthClient;
 
 /// The messages, the server and the client of `connect_api.v1`.
 pub mod v1 {
-    include!("gen/connect_api/v1/connect_api.v1.rs");
+    include!("../gen/connect_api/v1/connect_api.v1.rs");
 }
 
 use v1::article_service_server::{ArticleService, ArticleServiceServer};
