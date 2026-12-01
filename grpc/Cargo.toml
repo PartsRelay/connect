@@ -13,9 +13,5 @@ tonic = "0.14.9"
 tonic-health = "0.14.9"
 tonic-prost = "0.14.9"
 
-[build-dependencies]
-protoc-bin-vendored = "3.3.0"
-tonic-prost-build = "0.14.9"
-
 [dev-dependencies]
 tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "sync"] }

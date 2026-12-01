@@ -1,4 +1,5 @@
-//! The gRPC link between connect and the core, generated from the proto files.
+//! The gRPC link between connect and the core, generated from the proto files
+//! of PartsRelay/protobuf into `gen`.
 //!
 //! The two services sit in the same private network and talk standard gRPC
 //! over cleartext HTTP/2. No key is exchanged: the network protects the calls.
@@ -16,7 +17,7 @@ use tonic_health::pb::health_client::HealthClient;
 
 /// The messages, the server and the client of `connect_api.v1`.
 pub mod v1 {
-    tonic::include_proto!("connect_api.v1");
+    include!("gen/connect_api/v1/connect_api.v1.rs");
 }
 
 use v1::article_service_server::{ArticleService, ArticleServiceServer};

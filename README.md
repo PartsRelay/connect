@@ -39,7 +39,7 @@ serve(listener, Shelf, std::future::pending()).await?;
 let serving = partsrelay_grpc::Core::new("http://core:50051")?.is_serving().await?;
 ```
 
-The proto files are a copy from [PartsRelay/protobuf](https://github.com/PartsRelay/protobuf), see `grpc/proto/README.md`.
+The contract is [PartsRelay/protobuf](https://github.com/PartsRelay/protobuf). `buf generate` reads its `main` and writes the messages, the server and the client into `grpc/src/gen`, committed: no proto file is kept here. A change of the contract is merged there first, then `buf generate` runs again.
 
 ## Checks
 
