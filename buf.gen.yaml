@@ -8,5 +8,7 @@ inputs:
 plugins:
   - remote: buf.build/community/neoeinstein-prost:v0.5.0
     out: grpc/gen
+    opt: flat_output_dir
   - remote: buf.build/community/neoeinstein-tonic:v0.5.0
     out: grpc/gen
+    opt: flat_output_dir
