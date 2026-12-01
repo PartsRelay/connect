@@ -81,6 +81,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "connect-grpc"
+version = "0.0.0"
+dependencies = [
+ "prost",
+ "tokio",
+ "tonic",
+ "tonic-health",
+ "tonic-prost",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -328,17 +339,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "partsrelay-grpc"
-version = "0.0.0"
-dependencies = [
- "prost",
- "tokio",
- "tonic",
- "tonic-health",
- "tonic-prost",
-]
 
 [[package]]
 name = "percent-encoding"

@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use partsrelay_grpc::v1::article_service_client::ArticleServiceClient;
-use partsrelay_grpc::{Connector, Core, WORKSPACE_METADATA, serve, v1};
+use connect_grpc::v1::article_service_client::ArticleServiceClient;
+use connect_grpc::{Connector, Core, WORKSPACE_METADATA, serve, v1};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tonic::transport::Endpoint;

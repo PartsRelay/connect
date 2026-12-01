@@ -1,5 +1,5 @@
 [package]
-name = "partsrelay-grpc"
+name = "connect-grpc"
 version = "0.0.0"
 description = "The gRPC link between connect and the Parts Relay core"
 edition.workspace = true

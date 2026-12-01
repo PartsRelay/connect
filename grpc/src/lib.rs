@@ -1,5 +1,5 @@
-//! The gRPC link between connect and the core, generated from the proto files
-//! of PartsRelay/protobuf into `gen`.
+//! The gRPC link between connect and the core. `buf generate` writes `gen`
+//! from the proto files of PartsRelay/protobuf.
 //!
 //! The two services sit in the same private network and talk standard gRPC
 //! over cleartext HTTP/2. No key is exchanged: the network protects the calls.
