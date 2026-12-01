@@ -1,0 +1,14 @@
+version: v2
+clean: true
+inputs:
+  - git_repo: https://github.com/PartsRelay/protobuf.git
+    branch: main
+    paths:
+      - connect_api/v1/articles.proto
+plugins:
+  - remote: buf.build/community/neoeinstein-prost:v0.5.0
+    out: grpc/gen
+    opt: flat_output_dir
+  - remote: buf.build/community/neoeinstein-tonic:v0.5.0
+    out: grpc/gen
+    opt: flat_output_dir
